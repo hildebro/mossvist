@@ -1,5 +1,5 @@
 use actix_web::{App, HttpResponse, HttpServer, Responder, post, web};
-use std::fs::File;
+use std::fs::{self, OpenOptions};
 use std::io::Write;
 
 pub struct Route {
@@ -16,8 +16,13 @@ macro_rules! register {
 
 #[post("/")]
 async fn submit(req_body: String) -> std::io::Result<impl Responder> {
-    let mut file = File::create("../data/log.txt")?;
-    file.write_all(req_body.as_bytes())?;
+    fs::create_dir_all("data")?;
+    let mut file = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open("data/log.txt")?;
+
+    writeln!(file, "{}", req_body.trim_end())?;
 
     Ok(HttpResponse::Ok())
 }
